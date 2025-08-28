@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Tarjeta - Pabellón Barbería</title>
+  <style>
+    body { background:#0a0a0a; color:#fff; font-family:sans-serif; text-align:center; }
+    .card {
+      background:#151515; max-width:400px; margin:30px auto; padding:20px;
+      border-radius:12px; border:2px solid #00ff00;
+    }
+    h2 { color:#00ff00; }
+    .progress { height:10px; background:#333; border-radius:5px; margin:10px 0; }
+    .progress-fill { height:100%; background:#00ff00; border-radius:5px; }
+    .sticker { font-size:28px; letter-spacing:6px; margin:15px 0; }
+    .whatsapp-link { color:#25D366; text-decoration:none; }
+    .whatsapp-link:hover { text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="card" id="clientCard"></div>
+
+  <script>
+    const CLIENTS_KEY="clientes_barberia";
+    function loadClients(){ return JSON.parse(localStorage.getItem(CLIENTS_KEY))||[]; }
+
+    const params=new URLSearchParams(window.location.search);
+    const id=params.get("id");
+    const client=loadClients().find(c=>c.id==id);
+
+    const card=document.getElementById("clientCard");
+    if(!client){
+      card.innerHTML="<p>Cliente no encontrado</p>";
+    }else{
+      card.innerHTML=`
+        <h2>${client.name}</h2>
+        ${client.phone?`<a class="whatsapp-link" href="https://wa.me/${client.phone}" target="_blank">📱 ${client.phone}</a>`:""}
+        <div class="progress"><div class="progress-fill" style="width:${(client.visits%3)/3*100}%"></div></div>
+        <div class="sticker">${Array.from({length:3},(_,i)=>i<client.visits%3?"✂️":"⬜").join("")}</div>
+        <p>${client.visits%3}/3 cortes acumulados</p>
+        ${client.visits%3===0 && client.visits>0?"<p>🎉 ¡Disfrutá tu corte GRATIS!</p>":""}
+      `;
+    }
+  </script>
+</body>
+</html>
+

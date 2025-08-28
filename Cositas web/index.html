@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Tarjeta de Fidelidad</title>
+  <style>
+    body {
+      background: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+    }
+    input, button {
+      margin: 5px;
+      padding: 10px;
+      border-radius: 5px;
+      border: none;
+    }
+    input {
+      width: 80%;
+      background: #333;
+      color: #fff;
+    }
+    button {
+      background: lime;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .client-card {
+      background: #111;
+      margin: 15px auto;
+      padding: 15px;
+      border-radius: 10px;
+      border-left: 4px solid lime;
+      text-align: left;
+      max-width: 500px;
+    }
+    .qr {
+      float: right;
+    }
+    .whatsapp-link {
+      color: #25D366;
+      text-decoration: none;
+    }
+    .whatsapp-link:hover {
+      text-decoration: underline;
+    }
+    .separator {
+      margin: 40px 0;
+      border: none;
+      height: 2px;
+      background: #333;
+      border-radius: 5px;
+    }
+    .admin-login {
+      margin-top: 20px;
+      padding: 15px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 10px;
+    }
+    #adminPanel {
+      margin-top: 30px;
+      padding: 20px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 10px;
+    }
+    .btn {
+      background: #222;
+      color: white;
+      margin: 3px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: lime;
+      color: black;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 style="color:lime;">Tarjeta de Fidelidad – 3 cortes, el 4to GRATIS!</h1>
+
+    <!-- Agregar Cliente -->
+    <input id="clientName" type="text" placeholder="Nombre del cliente">
+    <input id="clientPhone" type="text" placeholder="Número (opcional)">
+    <button onclick="addClient()">Agregar Cliente</button>
+
+    <!-- Buscador -->
+    <br>
+    <input id="searchBox" type="text" placeholder="Buscar cliente..." onkeyup="renderClients()">
+
+    <!-- Lista de clientes -->
+    <div id="clientList"></div>
+
+    <!-- Login Panel Admin -->
+    <hr class="separator">
+    <div class="admin-login">
+      <input type="password" id="adminPassword" placeholder="Contraseña">
+      <button id="accessAdmin">Acceder al Panel</button>
+    </div>
+
+    <!-- Panel Admin -->
+    <div id="adminPanel" style="display:none;">
+      <h2 style="color:lime;">Panel de Control</h2>
+      <p>Aquí podés sumar visitas, editar o borrar clientes.</p>
+      <div id="adminClientList"></div>
+    </div>
+
+    <p style="margin-top:40px;">© 2025 Pabellón Barbería – Córdoba, Argentina</p>
+  </div>
+
+  <!-- Librería QR -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+
+  <script>
+    const PASS = "barber2025";
+    let clients = JSON.parse(localStorage.getItem("clients")) || [];
+
+    function saveClients() {
+      localStorage.setItem("clients", JSON.stringify(clients));
+    }
+
+    function addClient() {
+      const name = document.getElementById("clientName").value.trim();
+      const phone = document.getElementById("clientPhone").value.trim();
+      if (!name) return alert("Ingresá un nombre");
+
+      const newClient = {
+        id: Date.now(),
+        name,
+        phone,
+        visits: 0
+      };
+      clients.push(newClient);
+      saveClients();
+      renderClients();
+      document.getElementById("clientName").value = "";
+      document.getElementById("clientPhone").value = "";
+    }
+
+    function renderClients() {
+      const list = document.getElementById("clientList");
+      const search = document.getElementById("searchBox").value.toLowerCase();
+      list.innerHTML = "";
+
+      clients
+        .filter(c => c.name.toLowerCase().includes(search))
+        .forEach(client => {
+          const div = document.createElement("div");
+          div.classList.add("client-card");
+
+          const visitsText = client.visits >= 3
+            ? `<span style="color:orange;">${client.visits}/3 🔥 ¡Próximo corte GRATIS!</span>`
+            : `${client.visits}/3 visitas`;
+
+          div.innerHTML = `
+            <h3 style="color:lime;">${client.name}</h3>
+            ${client.phone ? `<a href="https://wa.me/${client.phone}" target="_blank" class="whatsapp-link">WhatsApp: ${client.phone}</a><br>` : ""}
+            <p>${visitsText}</p>
+          `;
+
+          // Generar QR
+          const qrDiv = document.createElement("div");
+          qrDiv.classList.add("qr");
+          div.appendChild(qrDiv);
+
+          const baseURL = window.location.origin + window.location.pathname.replace("fidelidad.html", "");
+          const clientURL = `${baseURL}clientes.html?id=${client.id}`;
+          new QRCode(qrDiv, { text: clientURL, width: 80, height: 80 });
+
+          list.appendChild(div);
+        });
+    }
+
+    // Panel Admin
+    document.getElementById("accessAdmin").addEventListener("click", () => {
+      const inputPass = document.getElementById("adminPassword").value;
+      if (inputPass === PASS) {
+        document.getElementById("adminPanel").style.display = "block";
+        renderAdminClients();
+      } else {
+        alert("Contraseña incorrecta");
+      }
+    });
+
+    function renderAdminClients() {
+      const adminList = document.getElementById("adminClientList");
+      adminList.innerHTML = "";
+
+      clients.forEach(client => {
+        const div = document.createElement("div");
+        div.classList.add("client-card");
+
+        div.innerHTML = `
+          <h3>${client.name}</h3>
+          <p>Visitas: ${client.visits}</p>
+          <button class="btn" onclick="addVisit(${client.id})">➕ Sumar visita</button>
+          <button class="btn" onclick="editClient(${client.id})">✏️ Editar</button>
+          <button class="btn" onclick="deleteClient(${client.id})">🗑️ Eliminar</button>
+        `;
+
+        adminList.appendChild(div);
+      });
+    }
+
+    function addVisit(id) {
+      const client = clients.find(c => c.id === id);
+      if (client) {
+        client.visits++;
+        if (client.visits > 3) client.visits = 0;
+        saveClients();
+        renderClients();
+        renderAdminClients();
+      }
+    }
+
+    function editClient(id) {
+      const client = clients.find(c => c.id === id);
+      if (!client) return;
+      const newName = prompt("Nuevo nombre:", client.name);
+      const newPhone = prompt("Nuevo teléfono:", client.phone);
+      if (newName) client.name = newName;
+      if (newPhone) client.phone = newPhone;
+      saveClients();
+      renderClients();
+      renderAdminClients();
+    }
+
+    function deleteClient(id) {
+      if (confirm("¿Eliminar cliente?")) {
+        clients = clients.filter(c => c.id !== id);
+        saveClients();
+        renderClients();
+        renderAdminClients();
+      }
+    }
+
+    renderClients();
+  </script>
+</body>
+</html>
